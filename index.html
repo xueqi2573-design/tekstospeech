@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuaraNusantara AI - Text to Speech Indonesia & Jawa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- LameJS untuk konversi PCM/WAV ke format MP3 asli di browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f8fafc;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .batik-pattern {
+            background-image: radial-gradient(rgba(217, 119, 6, 0.08) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Animasi Equalizer */
+        @keyframes eq {
+            0%, 100% { height: 6px; }
+            50% { height: 24px; }
+        }
+        .eq-bar {
+            animation: eq 0.8s ease-in-out infinite;
+        }
+        .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+        .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+        .eq-bar:nth-child(5) { animation-delay: 0.6s; }
+    </style>
+</head>
+<body class="min-h-screen batik-pattern flex flex-col justify-between selection:bg-amber-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400 bg-clip-text text-transparent">
+                        SuaraNusantara AI
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Sintesis Vokal Presisi Bahasa & Logat Indonesia - Jawa</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 mr-1.5 animate-pulse"></span>
+                    Gemini Neural TTS
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifikasi Toast / Message Box (Pengganti alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Kolom Kiri: Pengaturan Karakter, Logat, Vibe, Tempo -->
+            <div class="lg:col-span-5 space-y-5">
+                
+                <!-- Card Pengaturan Utama -->
+                <div class="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <h2 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                            </svg>
+                            Konfigurasi Vokal & Dialek
+                        </h2>
+                        <span class="text-xs text-slate-400">17 Persona Aktif</span>
+                    </div>
+
+                    <!-- Pilihan Bahasa & Logat -->
+                    <div class="space-y-2">
+                        <label for="accent-select" class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+                            Pilihan Bahasa & Logat Daerah
+                        </label>
+                        <div class="relative">
+                            <select id="accent-select" class="w-full bg-slate-900/90 border border-slate-700 text-slate-100 text-sm rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 block p-3 pr-10 appearance-none transition">
+                                <optgroup label="Bahasa Indonesia">
+                                    <option value="id-baku">Indonesia Baku (Formal / Berita / Narator Nasional)</option>
+                                    <option value="id-santai">Indonesia Santai (Kasual / Percakapan Sehari-hari)</option>
+                                    <option value="id-medok">Indonesia Logat Medok Jawa (Hangat & Ramah)</option>
+                                </optgroup>
+                                <optgroup label="Bahasa Jawa">
+                                    <option value="jv-ngoko">Bahasa Jawa Ngoko (Akrab / Santai / Harian)</option>
+                                    <option value="jv-krama">Bahasa Jawa Krama Inggil (Halus / Keraton / Penghormatan)</option>
+                                    <option value="jv-yogya">Bahasa Jawa Dialek Yogyakarta - Solo (Lembut & Berwibawa)</option>
+                                    <option value="jv-timuran">Bahasa Jawa Timuran / Suroboyoan (Tegas & Lugas)</option>
+                                    <option value="jv-ngapak">Bahasa Jawa Banyumasan / Ngapak (Ekspresif & Jujur)</option>
+                                </optgroup>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Vibe (Dropdown) -->
+                    <div class="space-y-2">
+                        <label for="vibe-select" class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+                            Pilihan Vibe / Nuansa Emosi
+                        </label>
+                        <div class="relative">
+                            <select id="vibe-select" class="w-full bg-slate-900/90 border border-slate-700 text-slate-100 text-sm rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 block p-3 pr-10 appearance-none transition">
+                                <option value="berwibawa">👑 Berwibawa (Tegas, Khidmat, Meyakinkan, Dalam)</option>
+                                <option value="ceria">☀️ Ceria (Antusias, Hangat, Penuh Semangat, Ramah)</option>
+                                <option value="sedih">🌧️ Sedih (Melankolis, Lirih, Penuh Haru, Emosional)</option>
+                                <option value="puitis">🪶 Puitis (Mendayu, Sastra, Syahdu, Penuh Penghayatan)</option>
+                                <option value="seram">🕯️ Seram (Misterius, Mencekam, Berbisik, Horor)</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filter Gender Karakter Suara -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+                            Karakter Suara (Gender & Usia)
+                        </label>
+                        <div class="grid grid-cols-4 gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800">
+                            <button type="button" onclick="filterGender('ALL')" id="btn-gender-ALL" class="gender-btn py-2 px-2 rounded-lg text-xs font-medium transition bg-amber-500 text-slate-950 shadow">
+                                Semua (17)
+                            </button>
+                            <button type="button" onclick="filterGender('PRIA')" id="btn-gender-PRIA" class="gender-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">
+                                👨 Pria
+                            </button>
+                            <button type="button" onclick="filterGender('WANITA')" id="btn-gender-WANITA" class="gender-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">
+                                👩 Wanita
+                            </button>
+                            <button type="button" onclick="filterGender('ANAK')" id="btn-gender-ANAK" class="gender-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">
+                                🧒 Anak
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 17 Model Persona Vokal -->
+                    <div class="space-y-2">
+                        <label for="persona-select" class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+                            Model Persona Vokal (17 Karakter)
+                        </label>
+                        <div id="persona-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 max-h-64 overflow-y-auto pr-1">
+                            <!-- Diisi otomatis via JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Pengatur Kecepatan Tempo Suara -->
+                    <div class="space-y-2 pt-2 border-t border-slate-800">
+                        <div class="flex justify-between items-center">
+                            <label for="tempo-slider" class="text-xs font-medium uppercase tracking-wider text-slate-400">
+                                Kecepatan Tempo Suara
+                            </label>
+                            <span id="tempo-display" class="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-semibold">
+                                1.0x (Normal)
+                            </span>
+                        </div>
+                        <input id="tempo-slider" type="range" min="0.6" max="1.6" step="0.1" value="1.0"
+                            class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                        <div class="flex justify-between text-[11px] text-slate-500">
+                            <span>0.6x (Sangat Lambat)</span>
+                            <span>1.0x (Normal)</span>
+                            <span>1.6x (Cepat)</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Kolom Narasi Tanpa Batas & Output Audio -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                
+                <!-- Panel Editor Narasi -->
+                <div class="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl flex-grow flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-base font-semibold text-slate-100">Naskah / Narasi Teks</h2>
+                            <p class="text-xs text-slate-400">Kapasitas karakter tidak terbatas. Gemini akan menganalisis tanda baca, dialek, dan emosi.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="insertSampleText()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                                ✨ Contoh Naskah
+                            </button>
+                            <button type="button" onclick="clearText()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Textarea Unlimited -->
+                    <div class="relative flex-grow flex flex-col">
+                        <textarea id="narration-input" rows="11"
+                            placeholder="Tuliskan naskah narasi Bahasa Indonesia atau Bahasa Jawa Anda di sini tanpa batas karakter...&#10;&#10;Contoh Jawa: Sugeng rawuh wonten ing tlatah Ngayogyakarta Hadiningrat. Mugi-mugi sedaya tansah pinaringan rahayu wilujeng..."
+                            class="w-full flex-grow bg-slate-950/80 border border-slate-700/80 rounded-xl p-4 text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm sm:text-base leading-relaxed resize-y transition"></textarea>
+                    </div>
+
+                    <!-- Status Bar Karakter & Estimasi -->
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                        <div class="flex items-center gap-4">
+                            <span>Karakter: <strong id="char-count" class="text-slate-200">0</strong> <span class="text-emerald-400">(Tanpa Batas)</span></span>
+                            <span>Kata: <strong id="word-count" class="text-slate-200">0</strong></span>
+                        </div>
+                        <div id="chunk-info" class="text-slate-400">
+                            Segmen Pemrosesan: <strong class="text-amber-400">1 bagian</strong>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Generate Utama -->
+                    <div class="mt-5">
+                        <button id="generate-btn" onclick="generateSpeech()"
+                            class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-500/25 transition-all transform active:scale-[0.99] flex items-center justify-center gap-2.5">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Analisa & Generate Audio MP3</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Status Analisis Gemini & Pemutar Audio MP3 -->
+                <div id="result-panel" class="glass-panel rounded-2xl p-5 sm:p-6 shadow-xl border border-amber-500/20 hidden">
+                    
+                    <!-- Indikator Loading & Tahapan Analisis -->
+                    <div id="loading-state" class="hidden py-6 text-center space-y-4">
+                        <div class="flex justify-center items-end space-x-1.5 h-8">
+                            <div class="w-1.5 bg-amber-400 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-orange-400 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-amber-500 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-orange-500 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-amber-300 rounded-full eq-bar"></div>
+                        </div>
+                        <div>
+                            <h3 id="loading-title" class="text-sm font-semibold text-amber-300">Gemini sedang menganalisis naskah & dialek...</h3>
+                            <p id="loading-subtitle" class="text-xs text-slate-400 mt-1">Menyesuaikan intonasi logat, jeda napas, dan emosi vokal</p>
+                        </div>
+                        <div class="w-full max-w-md mx-auto bg-slate-800 rounded-full h-2 overflow-hidden">
+                            <div id="progress-bar" class="bg-gradient-to-r from-amber-500 to-orange-500 h-2 rounded-full transition-all duration-300" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Hasil Audio & Laporan Analisis -->
+                    <div id="audio-ready-state" class="hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                <h3 class="text-sm font-semibold text-slate-100">Audio MP3 Siap Diputar & Diunduh</h3>
+                            </div>
+                            <span id="meta-badge" class="text-xs px-2.5 py-1 rounded-md bg-slate-800 text-amber-300 border border-slate-700">
+                                MP3 • 24kHz Stereo/Mono
+                            </span>
+                        </div>
+
+                        <!-- Hasil Analisis Prosodi dari Gemini -->
+                        <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 space-y-1.5">
+                            <div class="flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                                <span>Arahan Intonasi & Analisis Gemini:</span>
+                            </div>
+                            <p id="ai-direction-text" class="text-xs text-slate-300 leading-relaxed italic">
+                                -
+                            </p>
+                        </div>
+
+                        <!-- Pemutar Audio Native -->
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <audio id="audio-player" controls class="w-full h-10"></audio>
+                        </div>
+
+                        <!-- Tombol Download MP3 -->
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <a id="download-mp3-btn" href="#" download="SuaraNusantara_Output.mp3"
+                                class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm text-center shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                <span>Unduh File Audio (.MP3)</span>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/60 bg-slate-950/60 py-4 text-center text-xs text-slate-500">
+        <p>SuaraNusantara AI &bull; Ditenagai oleh Gemini Multimodal &amp; Neural Speech Engine</p>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI 17 MODEL PERSONA VOKAL (8 PRIA, 7 WANITA, 2 ANAK)
+        // =========================================================================
+        const VOCAL_PERSONAS = [
+            // 8 Karakter Pria
+            { id: 'p1', name: 'Raden Mas Bagus', gender: 'PRIA', voice: 'Orus', desc: 'Tegas, berwibawa, cocok untuk dalang, pidato, atau narator keraton.', tag: 'Berwibawa & Dalam' },
+            { id: 'p2', name: 'Cak Dimas', gender: 'PRIA', voice: 'Puck', desc: 'Energik, ramah, ekspresif untuk cerita santai atau logat Suroboyoan.', tag: 'Antusias & Hangat' },
+            { id: 'p3', name: 'Eyang Sastro', gender: 'PRIA', voice: 'Charon', desc: 'Suara berat, tenang, penuh kebijaksanaan dan nuansa klasik.', tag: 'Berat & Bijaksana' },
+            { id: 'p4', name: 'Mas Bayu', gender: 'PRIA', voice: 'Fenrir', desc: 'Dinamis, lantang, bersemangat untuk narasi dokumenter atau aksi.', tag: 'Lantang & Tegas' },
+            { id: 'p5', name: 'Kang Asep', gender: 'PRIA', voice: 'Enceladus', desc: 'Lembut, kalem, berbisik lirih, pas untuk puisi atau kisah misteri.', tag: 'Kalem & Lirih' },
+            { id: 'p6', name: 'Bung Reza', gender: 'PRIA', voice: 'Iapetus', desc: 'Jernih, artikulasi tajam, sangat cocok untuk berita Indonesia baku.', tag: 'Jernih & Formal' },
+            { id: 'p7', name: 'Pakde Karso', gender: 'PRIA', voice: 'Algenib', desc: 'Serak-serak basah berkarakter, kuat untuk cerita rakyat dan horor.', tag: 'Serak Berkarakter' },
+            { id: 'p8', name: 'Mas Galih', gender: 'PRIA', voice: 'Rasalgethi', desc: 'Informatif, stabil, bersahabat untuk edukasi dan narasi panjang.', tag: 'Stabil & Ramah' },
+
+            // 7 Karakter Wanita
+            { id: 'w1', name: 'Nimas Ayu', gender: 'WANITA', voice: 'Kore', desc: 'Anggun, tegas namun lembut, ideal untuk narasi keraton dan Krama Inggil.', tag: 'Anggun & Tegas' },
+            { id: 'w2', name: 'Mbak Laras', gender: 'WANITA', voice: 'Aoede', desc: 'Merdu, puitis, mengalir indah untuk sastra, dongeng, dan renungan.', tag: 'Merdu & Puitis' },
+            { id: 'w3', name: 'Dinda Kirana', gender: 'WANITA', voice: 'Zephyr', desc: 'Ceria, cerah, penuh semangat untuk sapaan hangat dan konten modern.', tag: 'Ceria & Cerah' },
+            { id: 'w4', name: 'Mbok Yem', gender: 'WANITA', voice: 'Callirrhoe', desc: 'Keibuan, santai, medok alami yang menenangkan pendengar.', tag: 'Keibuan & Hangat' },
+            { id: 'w5', name: 'Sekar Arum', gender: 'WANITA', voice: 'Vindemiatrix', desc: 'Tenang, lembut, penuh empati untuk kisah sedih dan menyentuh hati.', tag: 'Lembut & Empatik' },
+            { id: 'w6', name: 'Ratih Kumala', gender: 'WANITA', voice: 'Achernar', desc: 'Lirih, lembut berbisik, memikat untuk cerita emosional atau horor.', tag: 'Lirih & Emosional' },
+            { id: 'w7', name: 'Sinta Dewi', gender: 'WANITA', voice: 'Despina', desc: 'Halus, elegan, artikulasi tertata rapi untuk narasi sastra.', tag: 'Elegan & Halus' },
+
+            // 2 Karakter Anak (Usia 7 - 9 Tahun)
+            { id: 'a1', name: 'Bagas Kecil (8 Thn)', gender: 'ANAK', isChild: true, voice: 'Leda', desc: 'Suara anak laki-laki usia 7-9 tahun, polos, lincah, dan penuh rasa ingin tahu.', tag: 'Anak Laki-laki 7-9 Thn' },
+            { id: 'a2', name: 'Caca Mungil (7 Thn)', gender: 'ANAK', isChild: true, voice: 'Autonoe', desc: 'Suara anak perempuan usia 7-9 tahun, ceria, menggemaskan, dan ekspresif.', tag: 'Anak Perempuan 7-9 Thn' }
+        ];
+
+        let selectedPersonaId = 'p1';
+        let currentGenderFilter = 'ALL';
+        let currentMp3Url = null;
+
+        // =========================================================================
+        // 2. INISIALISASI UI & EVENT LISTENER
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPersonas();
+            updateTextStats();
+
+            const tempoSlider = document.getElementById('tempo-slider');
+            const tempoDisplay = document.getElementById('tempo-display');
+            tempoSlider.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value).toFixed(1);
+                let label = 'Normal';
+                if (val <= 0.7) label = 'Sangat Lambat';
+                else if (val < 1.0) label = 'Agak Lambat';
+                else if (val > 1.3) label = 'Cepat';
+                else if (val > 1.0) label = 'Agak Cepat';
+                tempoDisplay.textContent = `${val}x (${label})`;
+            });
+
+            document.getElementById('narration-input').addEventListener('input', updateTextStats);
+        });
+
+        function renderPersonas() {
+            const container = document.getElementById('persona-grid');
+            container.innerHTML = '';
+
+            const filtered = VOCAL_PERSONAS.filter(p => currentGenderFilter === 'ALL' || p.gender === currentGenderFilter);
+
+            filtered.forEach(persona => {
+                const isSelected = persona.id === selectedPersonaId;
+                const card = document.createElement('div');
+                card.onclick = () => selectPersona(persona.id);
+                card.className = `cursor-pointer p-3 rounded-xl border transition-all flex items-start justify-between gap-2 ${
+                    isSelected 
+                        ? 'bg-amber-500/15 border-amber-500 shadow-md shadow-amber-500/10' 
+                        : 'bg-slate-900/70 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
+                }`;
+
+                const badgeColor = persona.gender === 'PRIA' 
+                    ? 'bg-sky-500/15 text-sky-400 border-sky-500/30' 
+                    : persona.gender === 'WANITA'
+                    ? 'bg-pink-500/15 text-pink-400 border-pink-500/30'
+                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-semibold text-sm ${isSelected ? 'text-amber-300' : 'text-slate-200'}">${persona.name}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium ${badgeColor}">${persona.gender}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${persona.tag}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-snug">${persona.desc}</p>
+                    </div>
+                    <div class="mt-1 flex-shrink-0">
+                        <div class="w-4 h-4 rounded-full border flex items-center justify-center ${isSelected ? 'border-amber-400 bg-amber-400' : 'border-slate-600'}">
+                            ${isSelected ? '<div class="w-1.5 h-1.5 rounded-full bg-slate-950"></div>' : ''}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterGender(gender) {
+            currentGenderFilter = gender;
+            document.querySelectorAll('.gender-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow');
+                btn.classList.add('text-slate-300');
+            });
+            const activeBtn = document.getElementById(`btn-gender-${gender}`);
+            activeBtn.classList.add('bg-amber-500', 'text-slate-950', 'shadow');
+            activeBtn.classList.remove('text-slate-300');
+
+            // Pastikan pilihan tetap valid di filter saat ini
+            const visible = VOCAL_PERSONAS.filter(p => gender === 'ALL' || p.gender === gender);
+            if (!visible.some(p => p.id === selectedPersonaId) && visible.length > 0) {
+                selectedPersonaId = visible[0].id;
+            }
+            renderPersonas();
+        }
+
+        function selectPersona(id) {
+            selectedPersonaId = id;
+            renderPersonas();
+        }
+
+        function updateTextStats() {
+            const text = document.getElementById('narration-input').value;
+            const chars = text.length;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            const chunks = splitTextIntoChunks(text, 1200).length || 1;
+
+            document.getElementById('char-count').textContent = chars.toLocaleString('id-ID');
+            document.getElementById('word-count').textContent = words.toLocaleString('id-ID');
+            document.getElementById('chunk-info').innerHTML = `Segmen Pemrosesan: <strong class="text-amber-400">${chunks} bagian</strong>`;
+        }
+
+        function insertSampleText() {
+            const accent = document.getElementById('accent-select').value;
+            const vibe = document.getElementById('vibe-select').value;
+            let sample = "";
+
+            if (accent.startsWith('jv-krama')) {
+                sample = "Sugeng rawuh wonten ing tlatah Ngayogyakarta Hadiningrat. Mugi-mugi sedaya tansah pinaringan bagas waras, rahayu wilujeng nir ing sambikala. Sumangga kita nguri-uri kabudayan Jawi ingkang adi luhung menika kanthi manah ingkang tulus lan ikhlas.";
+            } else if (accent.startsWith('jv-ngapak')) {
+                sample = "Inyong jan bungah pisan dina kiye! Wong Banyumas kuwe terkenal blakasuta, apa anane, ora tau gawe-gawe. Nek ngomong ya medok medok pisan, sing penting atine apik lan sedulurane raket selawase!";
+            } else if (accent.startsWith('jv-timuran')) {
+                sample = "Rek, ayo padha semangat makarya dina iki! Ojo gampang sambat, arek Suroboyo kudu wani rekoso dhisik ben iso ngrasakno mulyo ing tembe mburi. Salam siji nyali, wani!";
+            } else if (accent.startsWith('jv')) {
+                sample = "Wengi iki rembulane padhang njingglang, angin sumilir nggawa rasa kangen marang kampung halaman. Eling jaman cilik biyen, dolanan nang latar karo kanca-kanca nganti lali wayah surup.";
+            } else if (vibe === 'seram') {
+                sample = "Malam itu, jam dinding tua di ruang tengah berdentang tepat pukul dua belas. Dari ujung lorong yang gelap gulita, terdengar langkah kaki perlahan mendekat... padahal di rumah besar ini, tidak ada siapa-siapa selain diriku.";
+            } else if (vibe === 'puitis') {
+                sample = "Di antara rintik hujan yang jatuh membasahi bumi pertiwi, tersimpan ribuan doa yang tak terucap. Setiap tetesnya adalah melodi kerinduan, mengingatkan kita bahwa sejauh apa pun kaki melangkah, hati akan selalu pulang ke Nusantara.";
+            } else {
+                sample = "Selamat datang di SuaraNusantara AI. Teknologi kecerdasan buatan ini dirancang khusus untuk menghadirkan pelafalan Bahasa Indonesia dan Bahasa Jawa yang sangat alami, berkarakter, serta penuh penghayatan di setiap kalimatnya.";
+            }
+
+            document.getElementById('narration-input').value = sample;
+            updateTextStats();
+            showToast('Contoh naskah berhasil dimuat sesuai pilihan Anda.', 'info');
+        }
+
+        function clearText() {
+            document.getElementById('narration-input').value = '';
+            updateTextStats();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 border-amber-500/50 text-slate-100',
+                error: 'bg-rose-950 border-rose-500 text-rose-100',
+                success: 'bg-emerald-950 border-emerald-500 text-emerald-100'
+            };
+            toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-xl text-xs sm:text-sm flex items-center justify-between gap-3 transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // =========================================================================
+        // 3. LOGIKA PEMECAHAN TEKS TANPA BATAS (CHUNKING CERDAS)
+        // =========================================================================
+        function splitTextIntoChunks(text, maxChars = 1200) {
+            const cleanText = text.trim();
+            if (!cleanText) return [];
+            if (cleanText.length <= maxChars) return [cleanText];
+
+            const sentences = cleanText.match(/[^.!?]+[.!?]+|\s*[^.!?]+$/g) || [cleanText];
+            const chunks = [];
+            let currentChunk = '';
+
+            for (const sentence of sentences) {
+                if ((currentChunk + sentence).length <= maxChars) {
+                    currentChunk += sentence;
+                } else {
+                    if (currentChunk.trim()) chunks.push(currentChunk.trim());
+                    if (sentence.length > maxChars) {
+                        // Pecah per kata jika satu kalimat sangat panjang
+                        const words = sentence.split(/\s+/);
+                        let subChunk = '';
+                        for (const word of words) {
+                            if ((subChunk + ' ' + word).length <= maxChars) {
+                                subChunk += (subChunk ? ' ' : '') + word;
+                            } else {
+                                if (subChunk) chunks.push(subChunk);
+                                subChunk = word;
+                            }
+                        }
+                        currentChunk = subChunk;
+                    } else {
+                        currentChunk = sentence;
+                    }
+                }
+            }
+            if (currentChunk.trim()) chunks.push(currentChunk.trim());
+            return chunks;
+        }
+
+        // =========================================================================
+        // 4. INTEGRASI GEMINI API (ANALISIS TEKS + SINTESIS AUDIO PRESISI)
+        // =========================================================================
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status === 429 || response.status >= 500) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData?.error?.message || `HTTP Error ${response.status}`);
+                } catch (err) {
+                    if (i === maxRetries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // Langkah A: Gemini Menganalisis Input Pengguna untuk Instruksi Prosodi & Logat Presisi
+        async function analyzeTextWithGemini(textSample, accentLabel, vibeLabel, persona, tempo) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const prompt = `Anda adalah Sutradara Vokal & Ahli Fonetik Bahasa Indonesia dan Bahasa Jawa tingkat master.
+Analisislah teks dan konfigurasi pengguna berikut:
+- Bahasa & Logat: ${accentLabel}
+- Vibe / Emosi: ${vibeLabel}
+- Karakter Suara: ${persona.name} (${persona.gender} - ${persona.desc})
+- Kecepatan Tempo: ${tempo}x
+- Cuplikan Naskah: "${textSample.substring(0, 600)}"
+
+Berikan instruksi penyutradaraan vokal yang sangat spesifik dan ringkas (maksimal 2 kalimat dalam Bahasa Indonesia) tentang bagaimana cara melafalkan teks ini dengan logat, cengkok, penekanan suku kata, dan emosi yang akurat dan presisi. Jangan gunakan tanda kutip di awal/akhir.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }]
+            };
+
+            try {
+                const res = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() 
+                    || `Membacakan naskah dengan logat ${accentLabel}, nuansa ${vibeLabel}, dan artikulasi presisi.`;
+            } catch (e) {
+                return `Membacakan naskah dengan logat ${accentLabel}, nuansa ${vibeLabel}, serta penekanan intonasi alami.`;
+            }
+        }
+
+        // Langkah B: Generate Audio PCM via Gemini 2.5 Flash Preview TTS
+        async function synthesizeChunkTTS(textChunk, accentCode, vibeCode, persona, tempo, aiDirection) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            // Pemetaan instruksi logat & emosi yang detail agar Gemini TTS melafalkan dengan presisi tinggi
+            const accentInstructions = {
+                'id-baku': 'Gunakan Bahasa Indonesia baku yang fasih, artikulasi jelas, pelafalan huruf R dan vokal tegas seperti penyiar profesional Indonesia.',
+                'id-santai': 'Gunakan Bahasa Indonesia percakapan sehari-hari yang natural, mengalir luwes, tidak kaku.',
+                'id-medok': 'Gunakan Bahasa Indonesia dengan logat medok Jawa yang kental dan hangat, penekanan konsonan B, D, G, J yang mantap dan berwibawa.',
+                'jv-ngoko': 'Ucapkan dalam Bahasa Jawa Ngoko dengan logat asli Jawa yang fasih, pelafalan vokal A miring (O Jawa) dan D/T tebal (dh/th) secara akurat.',
+                'jv-krama': 'Ucapkan dalam Bahasa Jawa Krama Inggil yang sangat halus, lembut, penuh tata krama keraton, dengan cengkok alon dan berwibawa.',
+                'jv-yogya': 'Ucapkan dengan dialek khas Yogyakarta-Solo yang halus, mendayu, tertata, dan pelafalan vokal Jawa yang autentik.',
+                'jv-timuran': 'Ucapkan dengan dialek Jawa Timuran / Suroboyoan yang lugas, tegas, bertenaga, dan cengkok khas Jawa Timur.',
+                'jv-ngapak': 'Ucapkan dengan dialek Banyumasan / Ngapak yang khas, vokal A dibaca jelas terbuka, pelafalan konsonan akhir G/K mantap dan ekspresif.'
+            };
+
+            const vibeInstructions = {
+                'berwibawa': 'Nada suara penuh wibawa, tegas, khidmat, dalam, dan berkarisma tinggi.',
+                'ceria': 'Nada suara sangat ceria, penuh senyum, antusias, hangat, dan bersemangat.',
+                'sedih': 'Nada suara sedih, lirih, bergetar haru, melankolis, dan penuh perasaan.',
+                'puitis': 'Nada suara puitis, syahdu, mendayu indah dengan jeda dramatis yang menyentuh jiwa.',
+                'seram': 'Nada suara seram, mencekam, misterius, berat, dengan ketegangan horor yang terasa nyata.'
+            };
+
+            let tempoInstruction = 'Kecepatan bicara normal dan stabil.';
+            if (tempo <= 0.7) tempoInstruction = 'Bicara dengan tempo sangat lambat, pelan, dan penuh penekanan di setiap kata.';
+            else if (tempo < 1.0) tempoInstruction = 'Bicara dengan tempo agak lambat dan tenang.';
+            else if (tempo > 1.3) tempoInstruction = 'Bicara dengan tempo cepat dan dinamis.';
+            else if (tempo > 1.0) tempoInstruction = 'Bicara dengan tempo sedikit cepat dan sigap.';
+
+            const ageInstruction = persona.isChild 
+                ? '5. Karakter Usia Anak-anak: Ucapkan dengan nada suara anak kecil berusia sekitar 7 sampai 9 tahun yang tinggi, polos, lugu, ceria, dan ekspresif khas anak-anak Indonesia/Jawa.'
+                : '';
+
+            const fullInstructionPrompt = `Instruksi Penyutradaraan Vokal:
+1. Dialek & Bahasa: ${accentInstructions[accentCode] || ''}
+2. Emosi & Vibe: ${vibeInstructions[vibeCode] || ''}
+3. Tempo: ${tempoInstruction}
+4. Arahan Khusus: ${aiDirection}
+${ageInstruction}
+
+Bacakan teks berikut secara langsung tanpa membaca instruksi di atas:
+${textChunk}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: fullInstructionPrompt }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: {
+                                voiceName: persona.voice
+                            }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            const response = await fetchWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            const part = result?.candidates?.[0]?.content?.parts?.[0];
+            const audioData = part?.inlineData?.data;
+            const mimeType = part?.inlineData?.mimeType;
+
+            if (!audioData || !mimeType) {
+                throw new Error("Gagal menerima data audio dari server.");
+            }
+
+            const rateMatch = mimeType.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const arrayBuffer = base64ToArrayBuffer(audioData);
+            const pcm16 = new Int16Array(arrayBuffer);
+
+            return { pcm16, sampleRate };
+        }
+
+        // =========================================================================
+        // 5. PROSES UTAMA & KONVERSI KE FORMAT MP3 ASLI
+        // =========================================================================
+        async function generateSpeech() {
+            const rawText = document.getElementById('narration-input').value.trim();
+            if (!rawText) {
+                showToast('Silakan masukkan teks narasi terlebih dahulu.', 'error');
+                return;
+            }
+
+            const accentSelect = document.getElementById('accent-select');
+            const vibeSelect = document.getElementById('vibe-select');
+            const accentCode = accentSelect.value;
+            const accentLabel = accentSelect.options[accentSelect.selectedIndex].text;
+            const vibeCode = vibeSelect.value;
+            const vibeLabel = vibeSelect.options[vibeSelect.selectedIndex].text;
+            const tempo = parseFloat(document.getElementById('tempo-slider').value);
+            const persona = VOCAL_PERSONAS.find(p => p.id === selectedPersonaId) || VOCAL_PERSONAS[0];
+
+            // UI Loading State
+            const generateBtn = document.getElementById('generate-btn');
+            const resultPanel = document.getElementById('result-panel');
+            const loadingState = document.getElementById('loading-state');
+            const audioReadyState = document.getElementById('audio-ready-state');
+            const progressBar = document.getElementById('progress-bar');
+            const loadingTitle = document.getElementById('loading-title');
+            const loadingSubtitle = document.getElementById('loading-subtitle');
+
+            generateBtn.disabled = true;
+            generateBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            resultPanel.classList.remove('hidden');
+            loadingState.classList.remove('hidden');
+            audioReadyState.classList.add('hidden');
+            progressBar.style.width = '15%';
+
+            try {
+                // Tahap 1: Analisis Konteks & Logat oleh Gemini
+                loadingTitle.textContent = 'Tahap 1/3: Gemini menganalisis dialek, tanda baca & emosi...';
+                loadingSubtitle.textContent = `Memetakan logat ${accentLabel.split('(')[0].trim()} untuk suara ${persona.name}`;
+                
+                const aiDirection = await analyzeTextWithGemini(rawText, accentLabel, vibeLabel, persona, tempo);
+                progressBar.style.width = '30%';
+
+                // Tahap 2: Memecah naskah panjang menjadi bagian-bagian presisi
+                const chunks = splitTextIntoChunks(rawText, 1200);
+                const pcmSegments = [];
+                let detectedSampleRate = 24000;
+
+                for (let i = 0; i < chunks.length; i++) {
+                    loadingTitle.textContent = `Tahap 2/3: Mensintesis vokal presisi (${i + 1} dari ${chunks.length} segmen)...`;
+                    loadingSubtitle.textContent = 'Menerapkan intonasi dan cengkok suara neural...';
+                    
+                    const { pcm16, sampleRate } = await synthesizeChunkTTS(
+                        chunks[i], accentCode, vibeCode, persona, tempo, aiDirection
+                    );
+                    pcmSegments.push(pcm16);
+                    detectedSampleRate = sampleRate;
+
+                    const progressPercent = 30 + Math.round(((i + 1) / chunks.length) * 55);
+                    progressBar.style.width = `${progressPercent}%`;
+                }
+
+                // Tahap 3: Penggabungan PCM & Encoding ke MP3
+                loadingTitle.textContent = 'Tahap 3/3: Mengonversi & mengemas output ke format MP3...';
+                loadingSubtitle.textContent = 'Menyiapkan kualitas audio terbaik untuk diunduh';
+                progressBar.style.width = '92%';
+
+                // Beri jeda microtask agar UI sempat memperbarui teks progress
+                await new Promise(r => setTimeout(r, 50));
+
+                const mergedPcm = mergeInt16Arrays(pcmSegments);
+                const mp3Blob = encodePcmToMp3(mergedPcm, detectedSampleRate);
+
+                if (currentMp3Url) {
+                    URL.revokeObjectURL(currentMp3Url);
+                }
+                currentMp3Url = URL.createObjectURL(mp3Blob);
+
+                // Tampilkan Hasil
+                const audioPlayer = document.getElementById('audio-player');
+                audioPlayer.src = currentMp3Url;
+
+                const downloadBtn = document.getElementById('download-mp3-btn');
+                const safePersonaName = persona.name.replace(/\s+/g, '_');
+                downloadBtn.href = currentMp3Url;
+                downloadBtn.download = `SuaraNusantara_${safePersonaName}_${accentCode}.mp3`;
+
+                document.getElementById('ai-direction-text').textContent = aiDirection;
+                document.getElementById('meta-badge').textContent = `MP3 • ${persona.name} • ${tempo.toFixed(1)}x`;
+
+                progressBar.style.width = '100%';
+                loadingState.classList.add('hidden');
+                audioReadyState.classList.remove('hidden');
+
+                showToast('Audio MP3 berhasil dibuat dengan presisi tinggi!', 'success');
+                audioPlayer.play().catch(() => {});
+
+            } catch (error) {
+                console.error(error);
+                loadingState.classList.add('hidden');
+                showToast(`Terjadi kendala: ${error.message || 'Gagal menghasilkan audio.'}`, 'error');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        // =========================================================================
+        // 6. UTILITAS AUDIO (BASE64, MERGE PCM, DAN ENCODER MP3 LAMEJS)
+        // =========================================================================
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function mergeInt16Arrays(arrays) {
+            let totalLength = 0;
+            for (const arr of arrays) {
+                totalLength += arr.length;
+            }
+            const result = new Int16Array(totalLength);
+            let offset = 0;
+            for (const arr of arrays) {
+                result.set(arr, offset);
+                offset += arr.length;
+            }
+            return result;
+        }
+
+        function encodePcmToMp3(pcm16Samples, sampleRate) {
+            // Menggunakan lamejs untuk menghasilkan file MP3 standar (128 kbps)
+            const channels = 1;
+            const kbps = 128;
+            const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, kbps);
+            const mp3Data = [];
+
+            const sampleBlockSize = 1152;
+            for (let i = 0; i < pcm16Samples.length; i += sampleBlockSize) {
+                const sampleChunk = pcm16Samples.subarray(i, i + sampleBlockSize);
+                const mp3buf = mp3encoder.encodeBuffer(sampleChunk);
+                if (mp3buf.length > 0) {
+                    mp3Data.push(mp3buf);
+                }
+            }
+
+            const mp3buf = mp3encoder.flush();
+            if (mp3buf.length > 0) {
+                mp3Data.push(mp3buf);
+            }
+
+            return new Blob(mp3Data, { type: 'audio/mp3' });
+        }
+    </script>
+</body>
+</html>
