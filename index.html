@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suara Nusantara AI - Text to Speech Indonesia & Jawa</title>
+    <title>SuaraNusantara AI - Text to Speech Indonesia & Jawa</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- LameJS untuk konversi PCM/WAV ke format MP3 asli di browser -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
@@ -71,13 +71,34 @@
                 </div>
             </div>
             <div class="flex items-center space-x-2">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <button type="button" onclick="toggleApiKeyModal()" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    <span id="api-status-text">API Key</span>
+                </button>
+                <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
                     <span class="w-2 h-2 rounded-full bg-amber-400 mr-1.5 animate-pulse"></span>
                     Gemini Neural TTS
                 </span>
             </div>
         </div>
     </header>
+
+    <!-- Panel Input API Key (Muncul jika diklik atau saat di-host di luar preview seperti GitHub Pages) -->
+    <div id="apikey-banner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden">
+        <div class="glass-panel rounded-2xl p-4 border border-amber-500/30 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="text-xs text-slate-300 space-y-0.5">
+                <p class="font-semibold text-amber-400">Konfigurasi Gemini API Key (Untuk Hosting Mandiri / GitHub Pages)</p>
+                <p class="text-slate-400">Masukkan API Key dari <a href="https://aistudio.google.com/apikey" target="_blank" class="underline text-amber-300 hover:text-amber-200">Google AI Studio</a> agar layanan suara dapat berjalan di domain ini.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="password" id="gemini-api-key-input" placeholder="Tempel AIzaSy... di sini"
+                    class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 w-full sm:w-64">
+                <button type="button" onclick="saveUserApiKey()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs whitespace-nowrap transition">
+                    Simpan
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Notifikasi Toast / Message Box (Pengganti alert) -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -354,6 +375,7 @@
         let selectedPersonaId = 'p1';
         let currentGenderFilter = 'ALL';
         let currentMp3Url = null;
+        let userApiKey = localStorage.getItem('suaranusantara_gemini_key') || '';
 
         // =========================================================================
         // 2. INISIALISASI UI & EVENT LISTENER
@@ -361,6 +383,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             renderPersonas();
             updateTextStats();
+            initApiKeyUI();
 
             const tempoSlider = document.getElementById('tempo-slider');
             const tempoDisplay = document.getElementById('tempo-display');
@@ -376,6 +399,40 @@
 
             document.getElementById('narration-input').addEventListener('input', updateTextStats);
         });
+
+        function initApiKeyUI() {
+            const input = document.getElementById('gemini-api-key-input');
+            const statusText = document.getElementById('api-status-text');
+            const banner = document.getElementById('apikey-banner');
+            const isExternalHost = !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('localhost') && window.location.protocol !== 'about:';
+
+            if (userApiKey) {
+                input.value = userApiKey;
+                statusText.textContent = 'API Key Tersimpan ✓';
+            } else if (isExternalHost) {
+                banner.classList.remove('hidden');
+            }
+        }
+
+        function toggleApiKeyModal() {
+            const banner = document.getElementById('apikey-banner');
+            banner.classList.toggle('hidden');
+        }
+
+        function saveUserApiKey() {
+            const val = document.getElementById('gemini-api-key-input').value.trim();
+            userApiKey = val;
+            if (val) {
+                localStorage.setItem('suaranusantara_gemini_key', val);
+                document.getElementById('api-status-text').textContent = 'API Key Tersimpan ✓';
+                document.getElementById('apikey-banner').classList.add('hidden');
+                showToast('Gemini API Key berhasil disimpan di browser Anda!', 'success');
+            } else {
+                localStorage.removeItem('suaranusantara_gemini_key');
+                document.getElementById('api-status-text').textContent = 'API Key';
+                showToast('API Key dihapus.', 'info');
+            }
+        }
 
         function renderPersonas() {
             const container = document.getElementById('persona-grid');
@@ -565,7 +622,7 @@
 
         // Langkah A: Gemini Menganalisis Input Pengguna untuk Instruksi Prosodi & Logat Presisi
         async function analyzeTextWithGemini(textSample, accentLabel, vibeLabel, persona, tempo) {
-            const apiKey = "";
+            const apiKey = userApiKey || "";
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             const prompt = `Anda adalah Sutradara Vokal & Ahli Fonetik Bahasa Indonesia dan Bahasa Jawa tingkat master.
@@ -598,7 +655,7 @@ Berikan instruksi penyutradaraan vokal yang sangat spesifik dan ringkas (maksima
 
         // Langkah B: Generate Audio PCM via Gemini 2.5 Flash Preview TTS
         async function synthesizeChunkTTS(textChunk, accentCode, vibeCode, persona, tempo, aiDirection) {
-            const apiKey = "";
+            const apiKey = userApiKey || "";
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
 
             // Pemetaan instruksi logat & emosi yang detail agar Gemini TTS melafalkan dengan presisi tinggi
@@ -781,7 +838,13 @@ ${textChunk}`;
             } catch (error) {
                 console.error(error);
                 loadingState.classList.add('hidden');
-                showToast(`Terjadi kendala: ${error.message || 'Gagal menghasilkan audio.'}`, 'error');
+                const msg = error.message || 'Gagal menghasilkan audio.';
+                if (msg.toLowerCase().includes('permission') || msg.toLowerCase().includes('api key')) {
+                    document.getElementById('apikey-banner').classList.remove('hidden');
+                    showToast('API Key diperlukan untuk menjalankan aplikasi di domain luar. Silakan masukkan Gemini API Key Anda di atas.', 'error');
+                } else {
+                    showToast(`Terjadi kendala: ${msg}`, 'error');
+                }
             } finally {
                 generateBtn.disabled = false;
                 generateBtn.classList.remove('opacity-60', 'cursor-not-allowed');
